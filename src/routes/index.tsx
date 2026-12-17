@@ -40,10 +40,37 @@ function Home() {
   const { setOnDone } = h
   useEffect(() => {
     setOnDone((s) => {
-      const found = s.items.filter((i) => i.s === 'available').length
+      const available = s.items.find((i) => i.s === 'available')
+      if (available) {
+        toast.success('تم العثور على يوزر متاح!', {
+          description: available.n,
+          duration: 10000,
+        })
+        try {
+          const AudioContextClass = window.AudioContext
+          if (AudioContextClass) {
+            const audio = new AudioContextClass()
+            const oscillator = audio.createOscillator()
+            const gain = audio.createGain()
+            oscillator.type = 'sine'
+            oscillator.frequency.value = 880
+            gain.gain.setValueAtTime(0.0001, audio.currentTime)
+            gain.gain.exponentialRampToValueAtTime(0.18, audio.currentTime + 0.03)
+            gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.45)
+            oscillator.connect(gain)
+            gain.connect(audio.destination)
+            oscillator.start()
+            oscillator.stop(audio.currentTime + 0.46)
+            oscillator.onended = () => void audio.close()
+          }
+        } catch {
+          // Keep the visual notification if browser audio is unavailable.
+        }
+        return
+      }
       const unsure = s.items.filter((i) => i.s === 'uncertain').length
       toast.success('اكتمل الفحص', {
-        description: `${found} متاح · ${unsure} غير مؤكد من أصل ${s.items.length}`,
+        description: '0 متاح · ' + unsure + ' غير مؤكد من أصل ' + s.items.length,
       })
     })
   }, [setOnDone])
