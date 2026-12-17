@@ -314,6 +314,18 @@ export function useHunter() {
         applyResults(response)
         commit(sessionRef.current)
 
+        // Stop the run as soon as Roblox confirms an available username.
+        const foundAvailable = sessionRef.current?.items.some((item) => item.s === 'available')
+        if (foundAvailable) {
+          const done = { ...sessionRef.current!, runState: 'done' as const }
+          loopToken.current++
+          commit(done)
+          flushSave()
+          releaseWakeLock()
+          onDoneRef.current?.(done)
+          return
+        }
+
         if (response.rateLimited) {
           rateHits++
           paceRef.current = Math.min(MAX_PACE_MS, paceRef.current * 1.6)
